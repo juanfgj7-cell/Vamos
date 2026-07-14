@@ -1,0 +1,408 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ═════════════════════════════════════════════
+// ENUMS
+// ═════════════════════════════════════════════
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING_EMAIL
+  PENDING_PHONE
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum TipoVehiculo {
+  SEDAN
+  SUV
+  PICKUP
+  HATCHBACK
+  VAN
+  MINIBUS
+  OTRO
+}
+
+enum TripType {
+  IDA
+  IDA_Y_VUELTA
+}
+
+enum TripStatus {
+  PUBLICADO
+  COMPLETO
+  EN_CURSO
+  FINALIZADO
+  CANCELADO
+}
+
+enum TripEventType {
+  PUBLICADO
+  MODIFICADO
+  EN_CURSO
+  FINALIZADO
+  CANCELADO
+  PASAJERO_SOLICITADO
+  PASAJERO_ACEPTADO
+  PASAJERO_RECHAZADO
+  PASAJERO_CANCELADO
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentMethod {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+}
+
+enum PaymentStatus {
+  PENDIENTE
+  PAGADO
+  FALLIDO
+  REEMBOLSADO
+}
+
+enum UploadType {
+  AVATAR
+  ID_DOCUMENT
+  DRIVER_LICENSE
+  VEHICLE_REGISTRATION
+  VEHICLE_INSURANCE
+}
+
+enum UploadStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AuditAction {
+  REGISTER
+  LOGIN
+  LOGOUT
+  PASSWORD_CHANGE
+  PROFILE_UPDATE
+  VEHICLE_REGISTER
+  TRIP_PUBLISH
+  TRIP_BOOK
+  TRIP_CANCEL
+  PAYMENT
+}
+
+// ═════════════════════════════════════════════
+// USUARIOS & AUTH
+// ═════════════════════════════════════════════
+
+model User {
+  id                String     @id @default(uuid())
+  firstName         String
+  lastName          String
+  identificacion    String     @unique
+  email             String     @unique
+  phone             String     @unique
+  password          String
+  avatar            String?
+  role              Role       @default(USER)
+  status            UserStatus @default(PENDING_EMAIL)
+  canDrive          Boolean    @default(false)
+  driverVerified    Boolean    @default(false)
+  vehicleRegistered Boolean    @default(false)
+  emailVerified     Boolean    @default(false)
+  phoneVerified     Boolean    @default(false)
+  deletedAt         DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  vehicle              Vehicle?
+  tripsAsDriver        Trip[]              @relation("DriverTrips")
+  bookings             Booking[]
+  ratingsGiven         Rating[]            @relation("RaterUser")
+  ratingsReceived      Rating[]            @relation("RatedUser")
+  refreshTokens        RefreshToken[]
+  emailVerifications   EmailVerification[]
+  passwordResets       PasswordReset[]
+  uploads              Upload[]
+  auditLogs            AuditLog[]
+  cancellaciones       Cancellation[]      @relation("UserCancellaciones")
+  tripHistoryEvents    TripHistory[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model EmailVerification {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model PasswordReset {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ═════════════════════════════════════════════
+// UPLOADS & AUDITORÍA
+// ═════════════════════════════════════════════
+
+model Upload {
+  id        String       @id @default(uuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  type      UploadType
+  url       String
+  filename  String
+  mimeType  String
+  size      Int
+  status    UploadStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model AuditLog {
+  id        String      @id @default(uuid())
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id])
+  action    AuditAction
+  ipAddress String?
+  userAgent String?
+  device    String?
+  os        String?
+  createdAt DateTime    @default(now())
+}
+
+// ═════════════════════════════════════════════
+// VEHÍCULOS
+// ═════════════════════════════════════════════
+
+model Vehicle {
+  id                 String       @id @default(uuid())
+  userId             String       @unique
+  user               User         @relation(fields: [userId], references: [id])
+  marca              String
+  modelo             String
+  anio               Int
+  color              String
+  placa              String       @unique
+  tipo               TipoVehiculo @default(SEDAN)
+  capacidadPasajeros Int
+  foto               String?
+  deletedAt          DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  trips Trip[]
+}
+
+// ═════════════════════════════════════════════
+// VIAJES
+// ═════════════════════════════════════════════
+
+model Trip {
+  id                  String     @id @default(uuid())
+  driverId            String
+  driver              User       @relation("DriverTrips", fields: [driverId], references: [id])
+  vehicleId           String
+  vehicle             Vehicle    @relation(fields: [vehicleId], references: [id])
+
+  // Origen y destino (texto por ahora; lat/lng se poblarán en integración con Maps)
+  ciudadOrigen        String
+  ciudadDestino       String
+  puntoSalida         String
+  puntoLlegada        String
+  latOrigen           Float?
+  lngOrigen           Float?
+  latDestino          Float?
+  lngDestino          Float?
+  distanciaKm         Float?
+  tiempoEstimadoMin   Int?
+  polyline            String?
+
+  // Tiempo
+  fechaSalida         DateTime
+  horaEstimadaLlegada DateTime?
+
+  // Capacidad y precio
+  asientosTotal       Int
+  asientosDisponibles Int
+  precioPorAsiento    Float
+  moneda              String     @default("USD")
+
+  // Tipo y estado
+  tipoViaje           TripType   @default(IDA)
+  estado              TripStatus @default(PUBLICADO)
+
+  deletedAt           DateTime?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  config              TripConfig?
+  paradas             TripStop[]
+  bookings            Booking[]
+  historial           TripHistory[]
+  cancelacion         Cancellation?  @relation("TripCancellation")
+}
+
+// Configuración del viaje (1:1 con Trip)
+model TripConfig {
+  id                   String  @id @default(uuid())
+  tripId               String  @unique
+  trip                 Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  equipajePermitido    Boolean @default(true)
+  permiteMascotas      Boolean @default(false)
+  permiteFumar         Boolean @default(false)
+  aireAcondicionado    Boolean @default(false)
+  musica               Boolean @default(true)
+  espacioMaletas       Boolean @default(true)
+  paradasPermitidas    Boolean @default(false)
+  desvioMaximoKm       Float   @default(0)
+  comentariosConductor String?
+}
+
+// Paradas del viaje (origen, intermedias, destino)
+// orden=0 es el origen, orden=N es el destino
+model TripStop {
+  id                String    @id @default(uuid())
+  tripId            String
+  trip              Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  orden             Int
+  ciudad            String
+  direccion         String
+  lat               Float?
+  lng               Float?
+  horaEstimada      DateTime?
+  precioDesdeOrigen Float?    // Precio acumulado desde el origen; null = proporcional automático
+
+  bookingsComoOrigen  Booking[] @relation("BookingParadaOrigen")
+  bookingsComoDestino Booking[] @relation("BookingParadaDestino")
+}
+
+// Historial de cambios de estado del viaje
+model TripHistory {
+  id          String        @id @default(uuid())
+  tripId      String
+  trip        Trip          @relation(fields: [tripId], references: [id])
+  evento      TripEventType
+  descripcion String?
+  metadata    String?       // JSON con contexto adicional (ej: qué pasajero fue aceptado)
+  userId      String?
+  user        User?         @relation(fields: [userId], references: [id])
+  fecha       DateTime      @default(now())
+}
+
+// ═════════════════════════════════════════════
+// RESERVAS
+// ═════════════════════════════════════════════
+
+model Booking {
+  id          String        @id @default(uuid())
+  tripId      String
+  trip        Trip          @relation(fields: [tripId], references: [id])
+  passengerId String
+  passenger   User          @relation(fields: [passengerId], references: [id])
+
+  // Tramo (null = viaje completo origen→destino)
+  paradaOrigenId  String?
+  paradaOrigen    TripStop? @relation("BookingParadaOrigen",  fields: [paradaOrigenId],  references: [id])
+  paradaDestinoId String?
+  paradaDestino   TripStop? @relation("BookingParadaDestino", fields: [paradaDestinoId], references: [id])
+
+  asientos Int @default(1)
+
+  // Modelo económico
+  precioPorAsiento   Float
+  comisionPlataforma Float
+  montoNeto          Float  // Recibe el conductor
+  totalPagado        Float  // Paga el pasajero
+
+  estado    BookingStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  payment    Payment?
+  rating     Rating?
+  cancelacion Cancellation? @relation("BookingCancellation")
+}
+
+// ═════════════════════════════════════════════
+// CANCELACIONES
+// ═════════════════════════════════════════════
+
+model Cancellation {
+  id             String   @id @default(uuid())
+
+  // Una cancelación pertenece a un viaje O a una reserva (nunca ambos)
+  tripId         String?  @unique
+  trip           Trip?    @relation("TripCancellation", fields: [tripId], references: [id])
+  bookingId      String?  @unique
+  booking        Booking? @relation("BookingCancellation", fields: [bookingId], references: [id])
+
+  canceladoPorId String
+  canceladoPor   User     @relation("UserCancellaciones", fields: [canceladoPorId], references: [id])
+
+  motivo         String
+  descripcion    String?
+  penalizacion   Float?   @default(0)
+  fecha          DateTime @default(now())
+}
+
+// ═════════════════════════════════════════════
+// PAGOS & CALIFICACIONES
+// ═════════════════════════════════════════════
+
+model Payment {
+  id        String        @id @default(uuid())
+  bookingId String        @unique
+  booking   Booking       @relation(fields: [bookingId], references: [id])
+  monto     Float
+  metodo    PaymentMethod @default(EFECTIVO)
+  estado    PaymentStatus @default(PENDIENTE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Rating {
+  id         String   @id @default(uuid())
+  bookingId  String   @unique
+  booking    Booking  @relation(fields: [bookingId], references: [id])
+  raterId    String
+  rater      User     @relation("RaterUser", fields: [raterId], references: [id])
+  ratedId    String
+  rated      User     @relation("RatedUser", fields: [ratedId], references: [id])
+  puntuacion Int
+  comentario String?
+  createdAt  DateTime @default(now())
+}

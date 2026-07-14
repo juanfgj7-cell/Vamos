@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.local
+dist/
+build/
+*.log
+.DS_Store
+backend/uploads/*
+!backend/uploads/avatars/.gitkeep
+!backend/uploads/documents/.gitkeep
+!backend/uploads/vehicles/.gitkeep
