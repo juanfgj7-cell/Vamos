@@ -173,7 +173,7 @@ router.post('/:id/cancel', authenticate, validate(cancelTripSchema), ctrl.cancel
  *         schema: { type: string, format: uuid }
  *     responses:
  *       200:
- *         description: "{ aceptados, pendientes, rechazados, cancelados }"
+ *         description: "{ aceptados, pendientes, rechazados, cancelados, completados }"
  */
 router.get('/:id/passengers', authenticate, ctrl.passengers);
 

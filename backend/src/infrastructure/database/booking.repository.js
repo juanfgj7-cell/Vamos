@@ -66,10 +66,11 @@ const getPassengersList = async (tripId) => {
   });
 
   return {
-    aceptados:  bookings.filter((b) => b.estado === 'ACCEPTED'),
-    pendientes: bookings.filter((b) => b.estado === 'PENDING'),
-    rechazados: bookings.filter((b) => b.estado === 'REJECTED'),
-    cancelados: bookings.filter((b) => b.estado === 'CANCELLED'),
+    aceptados:   bookings.filter((b) => b.estado === 'ACCEPTED'),
+    pendientes:  bookings.filter((b) => b.estado === 'PENDING'),
+    rechazados:  bookings.filter((b) => b.estado === 'REJECTED'),
+    cancelados:  bookings.filter((b) => b.estado === 'CANCELLED'),
+    completados: bookings.filter((b) => b.estado === 'COMPLETED'),
   };
 };
 
