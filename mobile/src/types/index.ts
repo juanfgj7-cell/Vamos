@@ -131,6 +131,7 @@ export interface PassengerGroups {
   pendientes: PassengerEntry[];
   rechazados: PassengerEntry[];
   cancelados: PassengerEntry[];
+  completados: PassengerEntry[];
 }
 
 export type PaymentStatus = 'PENDIENTE' | 'PAGADO' | 'FALLIDO' | 'REEMBOLSADO';
@@ -154,4 +155,21 @@ export interface Payment {
       driver: UserSummary;
     };
   };
+}
+
+export interface Rating {
+  id: string;
+  bookingId: string;
+  raterId: string;
+  ratedId: string;
+  puntuacion: number;
+  comentario: string | null;
+  createdAt: string;
+  rater: UserSummary;
+  rated: UserSummary;
+}
+
+export interface RatingSummary {
+  ratings: Rating[];
+  resumen: { promedio: number | null; total: number };
 }

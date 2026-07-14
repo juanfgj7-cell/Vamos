@@ -80,6 +80,17 @@ export default function MyTripsScreen({ navigation }: Props) {
             <Text style={styles.route}>{item.trip.ciudadOrigen} → {item.trip.ciudadDestino}</Text>
             <Text style={styles.detail}>{new Date(item.trip.fechaSalida).toLocaleString()} · {item.estado}</Text>
             <Text style={styles.detail}>{item.asientos} asiento(s) · ${item.totalPagado.toFixed(2)}</Text>
+            {item.estado === 'COMPLETED' && (
+              <TouchableOpacity
+                style={styles.rateButton}
+                onPress={() => navigation.navigate('Rating', {
+                  bookingId: item.id,
+                  counterpartName: `${item.trip.driver.firstName} ${item.trip.driver.lastName}`,
+                })}
+              >
+                <Text style={styles.rateButtonText}>Calificar conductor</Text>
+              </TouchableOpacity>
+            )}
           </TouchableOpacity>
         )}
       />
@@ -100,4 +111,6 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 10, padding: 12, marginBottom: 8 },
   route: { fontSize: 15, fontWeight: '700', color: '#111827' },
   detail: { fontSize: 13, color: '#6b7280', marginTop: 2 },
+  rateButton: { backgroundColor: '#f59e0b', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 10, alignSelf: 'flex-start', marginTop: 8 },
+  rateButtonText: { color: '#fff', fontWeight: '600', fontSize: 12 },
 });

@@ -7,10 +7,13 @@ import { useAuth } from '../../context/AuthContext';
 import { PassengerGroups, Trip } from '../../types';
 
 // Se usa tanto desde el stack de búsqueda (SearchStack) como desde el de mis viajes (MyTripsStack);
-// ambos declaran la misma ruta 'TripDetail' con { tripId: string }.
+// ambos declaran las mismas rutas 'TripDetail' y 'Rating' con la misma forma de parámetros.
 type Props = {
   route: { params: { tripId: string } };
-  navigation: { goBack: () => void };
+  navigation: {
+    goBack: () => void;
+    navigate: (screen: 'Rating', params: { bookingId: string; counterpartName: string }) => void;
+  };
 };
 
 export default function TripDetailScreen({ route, navigation }: Props) {
@@ -171,6 +174,26 @@ export default function TripDetailScreen({ route, navigation }: Props) {
           ) : (
             <Text style={styles.detail}>Ninguno todavía</Text>
           )}
+
+          {!!passengers?.completados.length && (
+            <>
+              <Text style={styles.sectionTitle}>Viaje completado</Text>
+              {passengers.completados.map((p) => (
+                <View key={p.id} style={styles.passengerCard}>
+                  <Text style={styles.detail}>{p.passenger.firstName} {p.passenger.lastName} · {p.asientos} asiento(s)</Text>
+                  <TouchableOpacity
+                    style={styles.rateButton}
+                    onPress={() => navigation.navigate('Rating', {
+                      bookingId: p.id,
+                      counterpartName: `${p.passenger.firstName} ${p.passenger.lastName}`,
+                    })}
+                  >
+                    <Text style={styles.smallButtonText}>Calificar pasajero</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </>
+          )}
         </View>
       )}
     </ScrollView>
@@ -195,4 +218,5 @@ const styles = StyleSheet.create({
   dangerButton: { backgroundColor: '#dc2626' },
   smallButtonText: { color: '#fff', fontWeight: '600', fontSize: 13 },
   passengerCard: { borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 8, padding: 10, marginBottom: 8 },
+  rateButton: { backgroundColor: '#f59e0b', borderRadius: 6, paddingVertical: 8, paddingHorizontal: 12, alignSelf: 'flex-start', marginTop: 8 },
 });
