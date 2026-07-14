@@ -353,7 +353,7 @@ model Booking {
   updatedAt DateTime      @updatedAt
 
   payment    Payment?
-  rating     Rating?
+  ratings    Rating[]
   cancelacion Cancellation? @relation("BookingCancellation")
 }
 
@@ -396,7 +396,7 @@ model Payment {
 
 model Rating {
   id         String   @id @default(uuid())
-  bookingId  String   @unique
+  bookingId  String
   booking    Booking  @relation(fields: [bookingId], references: [id])
   raterId    String
   rater      User     @relation("RaterUser", fields: [raterId], references: [id])
@@ -405,4 +405,6 @@ model Rating {
   puntuacion Int
   comentario String?
   createdAt  DateTime @default(now())
+
+  @@unique([bookingId, raterId])
 }
