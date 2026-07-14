@@ -12,6 +12,38 @@ const findByIdentificacion = (identificacion) => prisma.user.findFirst({ where: 
 const create = (data)      => prisma.user.create({ data });
 const update = (id, data)  => prisma.user.update({ where: { id }, data });
 
+// ── Admin ─────────────────────────────────────
+const SELECT_ADMIN = {
+  id: true, firstName: true, lastName: true, identificacion: true, email: true, phone: true,
+  avatar: true, role: true, status: true, canDrive: true, driverVerified: true,
+  vehicleRegistered: true, emailVerified: true, phoneVerified: true, createdAt: true,
+};
+
+const buildAdminWhere = ({ search, status }) => ({
+  ...ACTIVE_FILTER,
+  ...(status ? { status } : {}),
+  ...(search ? {
+    OR: [
+      { firstName:      { contains: search, mode: 'insensitive' } },
+      { lastName:       { contains: search, mode: 'insensitive' } },
+      { email:          { contains: search, mode: 'insensitive' } },
+      { identificacion: { contains: search, mode: 'insensitive' } },
+    ],
+  } : {}),
+});
+
+const findAllAdmin = ({ search, status, page = 1, limit = 20 }) =>
+  prisma.user.findMany({
+    where:   buildAdminWhere({ search, status }),
+    select:  SELECT_ADMIN,
+    orderBy: { createdAt: 'desc' },
+    skip:    (page - 1) * limit,
+    take:    limit,
+  });
+
+const countAllAdmin = ({ search, status }) =>
+  prisma.user.count({ where: buildAdminWhere({ search, status }) });
+
 // Soft delete: marca deletedAt y cambia status a DELETED
 const softDelete = (id) =>
   prisma.user.update({
@@ -59,6 +91,7 @@ const markPasswordResetUsed = (id) =>
 module.exports = {
   findByEmail, findByPhone, findById, findByIdentificacion,
   create, update, softDelete,
+  findAllAdmin, countAllAdmin,
   createRefreshToken, findRefreshToken, deleteRefreshToken, deleteAllRefreshTokens,
   createEmailVerification, findEmailVerification, deleteEmailVerification,
   createPasswordReset, findPasswordReset, markPasswordResetUsed,

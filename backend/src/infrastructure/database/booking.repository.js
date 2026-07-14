@@ -74,8 +74,22 @@ const getPassengersList = async (tripId) => {
   };
 };
 
+// ── Admin: supervisión ─────────────────────────
+const findAllAdmin = ({ estado, page = 1, limit = 20 }) =>
+  prisma.booking.findMany({
+    where:   { ...(estado ? { estado } : {}) },
+    include: BOOKING_INCLUDE,
+    orderBy: { createdAt: 'desc' },
+    skip:    (page - 1) * limit,
+    take:    limit,
+  });
+
+const countAllAdmin = ({ estado }) =>
+  prisma.booking.count({ where: { ...(estado ? { estado } : {}) } });
+
 module.exports = {
   create, findById, update,
   findByTrip, findActiveByTrip, findByTripAndPassenger, findAcceptedPassengerIds,
   findByPassenger, createCancellation, getPassengersList,
+  findAllAdmin, countAllAdmin,
 };

@@ -85,6 +85,19 @@ const findByDriver = (driverId) =>
     orderBy: { fechaSalida: 'desc' },
   });
 
+// ── Admin: supervisión (todos los estados, incluye eliminados si se pide) ──
+const findAllAdmin = ({ estado, page = 1, limit = 20 }) =>
+  prisma.trip.findMany({
+    where:   { ...(estado ? { estado } : {}) },
+    include: TRIP_LIST_INCLUDE,
+    orderBy: { createdAt: 'desc' },
+    skip:    (page - 1) * limit,
+    take:    limit,
+  });
+
+const countAllAdmin = ({ estado }) =>
+  prisma.trip.count({ where: { ...(estado ? { estado } : {}) } });
+
 // ── TripConfig ────────────────────────────────
 const createConfig = (data) => prisma.tripConfig.create({ data });
 const updateConfig = (tripId, data) => prisma.tripConfig.update({ where: { tripId }, data });
@@ -115,6 +128,7 @@ const findHistory = (tripId) =>
 module.exports = {
   create, findById, findLite, update, softDelete,
   search, countSearch, findByDriver,
+  findAllAdmin, countAllAdmin,
   createConfig, updateConfig,
   createStops, findStop,
   addHistory, findHistory,
