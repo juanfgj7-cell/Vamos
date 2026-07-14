@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { authApi, RegisterPayload } from '../api/auth.api';
 import { setOnAuthFailure } from '../api/client';
 import { tokenStorage } from '../api/tokenStorage';
+import { connectSocket, disconnectSocket } from '../realtime/socket';
 import { User } from '../types';
 
 interface AuthContextValue {
@@ -19,6 +20,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   const clearSession = useCallback(async () => {
+    disconnectSocket();
     await tokenStorage.clear();
     setUser(null);
   }, []);
@@ -39,6 +41,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       try {
         const me = await authApi.me();
         setUser(me);
+        await connectSocket();
       } catch {
         await clearSession();
       } finally {
@@ -52,12 +55,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const result = await authApi.login(email, password);
     await tokenStorage.save(result.accessToken, result.refreshToken);
     setUser(result.user);
+    await connectSocket();
   };
 
   const register = async (payload: RegisterPayload) => {
     const result = await authApi.register(payload);
     await tokenStorage.save(result.accessToken, result.refreshToken);
     setUser(result.user);
+    await connectSocket();
   };
 
   const logout = async () => {

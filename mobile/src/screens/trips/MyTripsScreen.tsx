@@ -75,24 +75,42 @@ export default function MyTripsScreen({ navigation }: Props) {
         data={bookings}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={<Text style={styles.empty}>Aún no tienes reservas</Text>}
-        renderItem={({ item }) => (
-          <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('TripDetail', { tripId: item.tripId })}>
-            <Text style={styles.route}>{item.trip.ciudadOrigen} → {item.trip.ciudadDestino}</Text>
-            <Text style={styles.detail}>{new Date(item.trip.fechaSalida).toLocaleString()} · {item.estado}</Text>
-            <Text style={styles.detail}>{item.asientos} asiento(s) · ${item.totalPagado.toFixed(2)}</Text>
-            {item.estado === 'COMPLETED' && (
-              <TouchableOpacity
-                style={styles.rateButton}
-                onPress={() => navigation.navigate('Rating', {
-                  bookingId: item.id,
-                  counterpartName: `${item.trip.driver.firstName} ${item.trip.driver.lastName}`,
-                })}
-              >
-                <Text style={styles.rateButtonText}>Calificar conductor</Text>
-              </TouchableOpacity>
-            )}
-          </TouchableOpacity>
-        )}
+        renderItem={({ item }) => {
+          const driverName = `${item.trip.driver.firstName} ${item.trip.driver.lastName}`;
+          return (
+            <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('TripDetail', { tripId: item.tripId })}>
+              <Text style={styles.route}>{item.trip.ciudadOrigen} → {item.trip.ciudadDestino}</Text>
+              <Text style={styles.detail}>{new Date(item.trip.fechaSalida).toLocaleString()} · {item.estado}</Text>
+              <Text style={styles.detail}>{item.asientos} asiento(s) · ${item.totalPagado.toFixed(2)}</Text>
+              <View style={styles.actionsRow}>
+                {['PENDING', 'ACCEPTED', 'COMPLETED'].includes(item.estado) && (
+                  <TouchableOpacity
+                    style={styles.chatButton}
+                    onPress={() => navigation.navigate('Chat', { bookingId: item.id, counterpartName: driverName })}
+                  >
+                    <Text style={styles.rateButtonText}>Chat</Text>
+                  </TouchableOpacity>
+                )}
+                {['PENDING', 'ACCEPTED'].includes(item.estado) && (
+                  <TouchableOpacity
+                    style={styles.cancelButton}
+                    onPress={() => navigation.navigate('CancelBooking', { bookingId: item.id })}
+                  >
+                    <Text style={styles.rateButtonText}>Cancelar reserva</Text>
+                  </TouchableOpacity>
+                )}
+                {item.estado === 'COMPLETED' && (
+                  <TouchableOpacity
+                    style={styles.rateButton}
+                    onPress={() => navigation.navigate('Rating', { bookingId: item.id, counterpartName: driverName })}
+                  >
+                    <Text style={styles.rateButtonText}>Calificar conductor</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </TouchableOpacity>
+          );
+        }}
       />
     </View>
   );
@@ -111,6 +129,9 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 10, padding: 12, marginBottom: 8 },
   route: { fontSize: 15, fontWeight: '700', color: '#111827' },
   detail: { fontSize: 13, color: '#6b7280', marginTop: 2 },
-  rateButton: { backgroundColor: '#f59e0b', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 10, alignSelf: 'flex-start', marginTop: 8 },
+  rateButton: { backgroundColor: '#f59e0b', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 10, marginTop: 8 },
   rateButtonText: { color: '#fff', fontWeight: '600', fontSize: 12 },
+  actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chatButton: { backgroundColor: '#059669', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 10, marginTop: 8 },
+  cancelButton: { backgroundColor: '#dc2626', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 10, marginTop: 8 },
 });

@@ -173,3 +173,12 @@ export interface RatingSummary {
   ratings: Rating[];
   resumen: { promedio: number | null; total: number };
 }
+
+export interface Message {
+  id: string;
+  bookingId: string;
+  senderId: string;
+  contenido: string;
+  createdAt: string;
+  sender: UserSummary;
+}
