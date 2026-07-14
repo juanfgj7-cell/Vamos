@@ -132,3 +132,26 @@ export interface PassengerGroups {
   rechazados: PassengerEntry[];
   cancelados: PassengerEntry[];
 }
+
+export type PaymentStatus = 'PENDIENTE' | 'PAGADO' | 'FALLIDO' | 'REEMBOLSADO';
+export type PaymentMethod = 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA';
+
+export interface Payment {
+  id: string;
+  bookingId: string;
+  monto: number;
+  metodo: PaymentMethod;
+  estado: PaymentStatus;
+  createdAt: string;
+  booking: {
+    id: string;
+    passenger: UserSummary;
+    trip: {
+      id: string;
+      ciudadOrigen: string;
+      ciudadDestino: string;
+      fechaSalida: string;
+      driver: UserSummary;
+    };
+  };
+}
