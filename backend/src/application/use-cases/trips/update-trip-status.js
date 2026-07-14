@@ -27,12 +27,23 @@ const execute = async ({ tripId, userId, nuevoEstado }) => {
   await tripRepo.update(tripId, { estado: nuevoEstado });
   await tripRepo.addHistory(tripId, nuevoEstado, null, userId);
 
-  // Al finalizar, completar todas las reservas ACCEPTED
+  // Al finalizar, completar todas las reservas ACCEPTED y generar su pago pendiente
   if (nuevoEstado === 'FINALIZADO') {
+    const bookingsAceptadas = await prisma.booking.findMany({
+      where:  { tripId, estado: 'ACCEPTED' },
+      select: { id: true, totalPagado: true },
+    });
+
     await prisma.booking.updateMany({
       where: { tripId, estado: 'ACCEPTED' },
       data:  { estado: 'COMPLETED' },
     });
+
+    for (const booking of bookingsAceptadas) {
+      await prisma.payment.create({
+        data: { bookingId: booking.id, monto: booking.totalPagado },
+      });
+    }
   }
 
   return tripRepo.findById(tripId);
