@@ -1,5 +1,6 @@
 const tripRepo    = require('../../../infrastructure/database/trip.repository');
 const bookingRepo = require('../../../infrastructure/database/booking.repository');
+const socket      = require('../../../infrastructure/realtime/socket.service');
 const AppError    = require('../../../shared/errors/app-error');
 
 const execute = async ({ bookingId, driverId }) => {
@@ -47,6 +48,8 @@ const execute = async ({ bookingId, driverId }) => {
 
   await tripRepo.addHistory(trip.id, 'PASAJERO_ACEPTADO',
     `Reserva aceptada: ${booking.asientos} asiento(s)`, driverId, { bookingId });
+
+  socket.emitToUser(booking.passengerId, 'booking:accepted', { bookingId, tripId: trip.id });
 
   return updated;
 };

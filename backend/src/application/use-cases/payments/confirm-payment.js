@@ -1,4 +1,5 @@
 const paymentRepo = require('../../../infrastructure/database/payment.repository');
+const socket      = require('../../../infrastructure/realtime/socket.service');
 const AppError    = require('../../../shared/errors/app-error');
 
 const execute = async ({ paymentId, driverId }) => {
@@ -11,7 +12,13 @@ const execute = async ({ paymentId, driverId }) => {
     throw new AppError(`El pago ya está en estado ${payment.estado}`, 400);
   }
 
-  return paymentRepo.update(paymentId, { estado: 'PAGADO' });
+  const updated = await paymentRepo.update(paymentId, { estado: 'PAGADO' });
+
+  socket.emitToUser(payment.booking.passenger.id, 'payment:confirmed', {
+    paymentId, bookingId: payment.bookingId,
+  });
+
+  return updated;
 };
 
 module.exports = { execute };

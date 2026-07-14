@@ -1,5 +1,6 @@
 const prisma    = require('../../../infrastructure/database/prisma.client');
 const tripRepo  = require('../../../infrastructure/database/trip.repository');
+const socket    = require('../../../infrastructure/realtime/socket.service');
 const AppError  = require('../../../shared/errors/app-error');
 
 // Transiciones de estado permitidas para el conductor
@@ -27,11 +28,18 @@ const execute = async ({ tripId, userId, nuevoEstado }) => {
   await tripRepo.update(tripId, { estado: nuevoEstado });
   await tripRepo.addHistory(tripId, nuevoEstado, null, userId);
 
+  if (nuevoEstado === 'EN_CURSO') {
+    const pasajerosActivos = trip.bookings
+      .filter((b) => b.estado === 'ACCEPTED')
+      .map((b) => b.passenger.id);
+    socket.emitToUsers(pasajerosActivos, 'trip:started', { tripId });
+  }
+
   // Al finalizar, completar todas las reservas ACCEPTED y generar su pago pendiente
   if (nuevoEstado === 'FINALIZADO') {
     const bookingsAceptadas = await prisma.booking.findMany({
       where:  { tripId, estado: 'ACCEPTED' },
-      select: { id: true, totalPagado: true },
+      select: { id: true, totalPagado: true, passengerId: true },
     });
 
     await prisma.booking.updateMany({
@@ -40,8 +48,11 @@ const execute = async ({ tripId, userId, nuevoEstado }) => {
     });
 
     for (const booking of bookingsAceptadas) {
-      await prisma.payment.create({
+      const payment = await prisma.payment.create({
         data: { bookingId: booking.id, monto: booking.totalPagado },
+      });
+      socket.emitToUser(booking.passengerId, 'trip:finalized', {
+        tripId, bookingId: booking.id, paymentId: payment.id, monto: payment.monto,
       });
     }
   }

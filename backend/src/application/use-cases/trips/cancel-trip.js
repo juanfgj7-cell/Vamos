@@ -1,6 +1,7 @@
 const tripRepo    = require('../../../infrastructure/database/trip.repository');
 const bookingRepo = require('../../../infrastructure/database/booking.repository');
 const auditRepo   = require('../../../infrastructure/database/audit.repository');
+const socket      = require('../../../infrastructure/realtime/socket.service');
 const AppError    = require('../../../shared/errors/app-error');
 
 const execute = async ({ tripId, userId, motivo, descripcion }, meta = {}) => {
@@ -15,9 +16,8 @@ const execute = async ({ tripId, userId, motivo, descripcion }, meta = {}) => {
 
   // Cancelar todas las reservas activas del viaje
   const bookings = await bookingRepo.findByTrip(tripId);
-  const activasIds = bookings
-    .filter((b) => ['PENDING', 'ACCEPTED'].includes(b.estado))
-    .map((b) => b.id);
+  const activas = bookings.filter((b) => ['PENDING', 'ACCEPTED'].includes(b.estado));
+  const activasIds = activas.map((b) => b.id);
 
   // Marcar reservas como CANCELLED en paralelo
   await Promise.all(
@@ -39,6 +39,8 @@ const execute = async ({ tripId, userId, motivo, descripcion }, meta = {}) => {
   // Historial y auditoría
   await tripRepo.addHistory(tripId, 'CANCELADO', motivo, userId);
   auditRepo.log(userId, 'TRIP_CANCEL', meta);
+
+  socket.emitToUsers(activas.map((b) => b.passengerId), 'trip:cancelled', { tripId, motivo });
 
   return { message: `Viaje cancelado. ${activasIds.length} reserva(s) afectada(s).` };
 };

@@ -2,6 +2,7 @@ const tripRepo    = require('../../../infrastructure/database/trip.repository');
 const bookingRepo = require('../../../infrastructure/database/booking.repository');
 const auditRepo   = require('../../../infrastructure/database/audit.repository');
 const pricing     = require('../../../infrastructure/services/pricing.service');
+const socket      = require('../../../infrastructure/realtime/socket.service');
 const AppError    = require('../../../shared/errors/app-error');
 
 /**
@@ -81,6 +82,10 @@ const execute = async ({
   await tripRepo.addHistory(tripId, 'PASAJERO_SOLICITADO',
     `Pasajero solicitó ${asientos} asiento(s)`, passengerId, { bookingId: booking.id });
   auditRepo.log(passengerId, 'TRIP_BOOK', meta);
+
+  socket.emitToUser(trip.driverId, 'booking:created', {
+    bookingId: booking.id, tripId, passengerId, asientos,
+  });
 
   return booking;
 };

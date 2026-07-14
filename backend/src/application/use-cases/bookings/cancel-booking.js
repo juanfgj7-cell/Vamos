@@ -1,6 +1,7 @@
 const tripRepo    = require('../../../infrastructure/database/trip.repository');
 const bookingRepo = require('../../../infrastructure/database/booking.repository');
 const auditRepo   = require('../../../infrastructure/database/audit.repository');
+const socket      = require('../../../infrastructure/realtime/socket.service');
 const AppError    = require('../../../shared/errors/app-error');
 
 const execute = async ({ bookingId, userId, motivo, descripcion }, meta = {}) => {
@@ -42,6 +43,11 @@ const execute = async ({ bookingId, userId, motivo, descripcion }, meta = {}) =>
 
   await tripRepo.addHistory(trip.id, 'PASAJERO_CANCELADO', motivo, userId, { bookingId });
   auditRepo.log(userId, 'TRIP_CANCEL', meta);
+
+  const contraparteId = esPassajero ? trip.driverId : booking.passengerId;
+  socket.emitToUser(contraparteId, 'booking:cancelled', {
+    bookingId, tripId: trip.id, motivo, canceladoPorId: userId,
+  });
 
   return updated;
 };
