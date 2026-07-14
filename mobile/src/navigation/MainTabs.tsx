@@ -1,17 +1,23 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import HomeScreen from '../screens/home/HomeScreen';
+import SearchStack from './SearchStack';
+import MyTripsStack from './MyTripsStack';
+import ProfileStack from './ProfileStack';
 
 export type MainTabsParamList = {
-  Home: undefined;
+  BuscarTab: undefined;
+  MisViajesTab: undefined;
+  PerfilTab: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabsParamList>();
 
 export default function MainTabs() {
   return (
-    <Tab.Navigator>
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Inicio' }} />
+    <Tab.Navigator screenOptions={{ headerShown: false }}>
+      <Tab.Screen name="BuscarTab" component={SearchStack} options={{ title: 'Buscar' }} />
+      <Tab.Screen name="MisViajesTab" component={MyTripsStack} options={{ title: 'Mis viajes' }} />
+      <Tab.Screen name="PerfilTab" component={ProfileStack} options={{ title: 'Perfil' }} />
     </Tab.Navigator>
   );
 }
