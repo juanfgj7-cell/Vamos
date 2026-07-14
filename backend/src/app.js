@@ -16,6 +16,7 @@ const mapsRoutes    = require('./interfaces/http/routes/maps.routes');
 const vehicleRoutes = require('./interfaces/http/routes/vehicle.routes');
 const paymentRoutes = require('./interfaces/http/routes/payment.routes');
 const ratingRoutes  = require('./interfaces/http/routes/rating.routes');
+const messageRoutes = require('./interfaces/http/routes/message.routes');
 
 const app = express();
 
@@ -75,6 +76,7 @@ app.use('/api/v1/maps',     mapsRoutes);
 app.use('/api/v1/vehicles', vehicleRoutes);
 app.use('/api/v1/payments', paymentRoutes);
 app.use('/api/v1/ratings',  ratingRoutes);
+app.use('/api/v1/messages', messageRoutes);
 
 // ── 404 ───────────────────────────────────────
 app.use((req, res) => {
