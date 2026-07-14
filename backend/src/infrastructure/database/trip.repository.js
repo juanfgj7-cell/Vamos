@@ -26,6 +26,10 @@ const create = (data) => prisma.trip.create({ data, include: TRIP_LIST_INCLUDE }
 const findById = (id) =>
   prisma.trip.findFirst({ where: { id, deletedAt: null }, include: TRIP_FULL_INCLUDE });
 
+// Consulta liviana (sin includes) para validaciones de alta frecuencia, ej. tracking en vivo
+const findLite = (id) =>
+  prisma.trip.findFirst({ where: { id, deletedAt: null }, select: { id: true, driverId: true, estado: true } });
+
 const update = (id, data) =>
   prisma.trip.update({ where: { id }, data, include: TRIP_LIST_INCLUDE });
 
@@ -109,7 +113,7 @@ const findHistory = (tripId) =>
   });
 
 module.exports = {
-  create, findById, update, softDelete,
+  create, findById, findLite, update, softDelete,
   search, countSearch, findByDriver,
   createConfig, updateConfig,
   createStops, findStop,

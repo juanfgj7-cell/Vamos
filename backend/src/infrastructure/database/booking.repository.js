@@ -33,6 +33,15 @@ const findActiveByTrip = (tripId) =>
 const findByTripAndPassenger = (tripId, passengerId) =>
   prisma.booking.findFirst({ where: { tripId, passengerId, estado: { notIn: ['CANCELLED', 'REJECTED'] } } });
 
+// IDs de pasajeros con reserva aceptada (destinatarios del tracking en vivo)
+const findAcceptedPassengerIds = async (tripId) => {
+  const bookings = await prisma.booking.findMany({
+    where:  { tripId, estado: 'ACCEPTED' },
+    select: { passengerId: true },
+  });
+  return bookings.map((b) => b.passengerId);
+};
+
 // ── Consultas por pasajero ────────────────────
 const findByPassenger = (passengerId) =>
   prisma.booking.findMany({
@@ -66,6 +75,6 @@ const getPassengersList = async (tripId) => {
 
 module.exports = {
   create, findById, update,
-  findByTrip, findActiveByTrip, findByTripAndPassenger,
+  findByTrip, findActiveByTrip, findByTripAndPassenger, findAcceptedPassengerIds,
   findByPassenger, createCancellation, getPassengersList,
 };
