@@ -9,6 +9,7 @@ export interface RegisterPayload {
   phone: string;
   password: string;
   confirmPassword: string;
+  acceptTerms: boolean;
 }
 
 const register = async (payload: RegisterPayload) => {
@@ -30,4 +31,9 @@ const me = async () => {
   return data.data;
 };
 
-export const authApi = { register, login, logout, me };
+// pushToken null = desregistrar (el backend deja de enviar notificaciones a este dispositivo)
+const savePushToken = async (pushToken: string | null) => {
+  await api.post('/auth/push-token', { pushToken });
+};
+
+export const authApi = { register, login, logout, me, savePushToken };

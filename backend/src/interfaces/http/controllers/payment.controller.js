@@ -1,6 +1,7 @@
 const confirmPaymentUC = require('../../../application/use-cases/payments/confirm-payment');
 const rejectPaymentUC  = require('../../../application/use-cases/payments/reject-payment');
 const getPaymentUC     = require('../../../application/use-cases/payments/get-payment');
+const chargePaymentUC  = require('../../../application/use-cases/payments/charge-payment');
 const paymentRepo      = require('../../../infrastructure/database/payment.repository');
 
 const wrap = (fn) => async (req, res, next) => {
@@ -37,4 +38,14 @@ const reject = wrap(async (req, res) => {
   res.json({ success: true, data: result });
 });
 
-module.exports = { getByBooking, myPayments, receivedPayments, confirm, reject };
+// POST /api/v1/payments/:id/charge — cobro automático (tarjeta/transferencia) vía pasarela configurada
+const charge = wrap(async (req, res) => {
+  const result = await chargePaymentUC.execute({
+    paymentId: req.params.id,
+    passengerId: req.user.id,
+    metodo: req.body.metodo,
+  });
+  res.json({ success: true, data: result });
+});
+
+module.exports = { getByBooking, myPayments, receivedPayments, confirm, reject, charge };

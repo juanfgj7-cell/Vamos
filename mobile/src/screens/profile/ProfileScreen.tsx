@@ -17,6 +17,7 @@ export default function ProfileScreen({ navigation }: Props) {
       <View style={styles.badges}>
         <Text style={styles.badge}>{user?.canDrive ? '🚗 Puede conducir' : '🧍 Solo pasajero'}</Text>
         <Text style={styles.badge}>{user?.vehicleRegistered ? '✅ Vehículo registrado' : '⚠️ Sin vehículo'}</Text>
+        <Text style={styles.badge}>{user?.driverVerified ? '✅ Documentos verificados' : '⚠️ Documentos sin verificar'}</Text>
       </View>
 
       {!user?.vehicleRegistered && (
@@ -24,6 +25,21 @@ export default function ProfileScreen({ navigation }: Props) {
           <Text style={styles.secondaryButtonText}>Registrar vehículo</Text>
         </TouchableOpacity>
       )}
+
+      {!user?.driverVerified && (
+        <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.navigate('Documents')}>
+          <Text style={styles.secondaryButtonText}>Verificar documentos</Text>
+        </TouchableOpacity>
+      )}
+
+      <View style={styles.legalLinks}>
+        <TouchableOpacity onPress={() => navigation.navigate('Terms')}>
+          <Text style={styles.legalLink}>Términos de servicio</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.navigate('Privacy')}>
+          <Text style={styles.legalLink}>Política de privacidad</Text>
+        </TouchableOpacity>
+      </View>
 
       <TouchableOpacity style={styles.button} onPress={logout}>
         <Text style={styles.buttonText}>Cerrar sesión</Text>
@@ -47,6 +63,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   secondaryButtonText: { color: '#2563eb', fontWeight: '600' },
+  legalLinks: { alignItems: 'center', gap: 8, marginBottom: 24 },
+  legalLink: { color: '#6b7280', fontSize: 13, textDecorationLine: 'underline' },
   button: { backgroundColor: '#dc2626', borderRadius: 8, paddingVertical: 12, paddingHorizontal: 24 },
   buttonText: { color: '#fff', fontWeight: '600' },
 });

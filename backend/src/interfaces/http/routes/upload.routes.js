@@ -76,4 +76,20 @@ router.post('/avatar', authenticate, limiter.upload, avatarUploader.single('avat
  */
 router.post('/document/:type', authenticate, limiter.upload, documentUploader.single('document'), ctrl.uploadDocument);
 
+/**
+ * @swagger
+ * /uploads/me:
+ *   get:
+ *     tags: [Uploads]
+ *     summary: Ver el estado de mis documentos (avatar y verificación de conductor)
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Un registro por tipo de documento (el más reciente), con su status PENDING/APPROVED/REJECTED
+ *       401:
+ *         description: No autorizado
+ */
+router.get('/me', authenticate, ctrl.myUploads);
+
 module.exports = router;

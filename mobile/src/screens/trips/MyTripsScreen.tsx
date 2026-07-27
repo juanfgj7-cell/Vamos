@@ -4,6 +4,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { tripsApi } from '../../api/trips.api';
 import { bookingsApi } from '../../api/bookings.api';
 import { useAuth } from '../../context/AuthContext';
+import { useDomainEvents } from '../../realtime/useDomainEvent';
+import { DOMAIN_EVENTS } from '../../realtime/notificationMessages';
 import { Booking, Trip } from '../../types';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { MyTripsStackParamList } from '../../navigation/MyTripsStack';
@@ -35,6 +37,10 @@ export default function MyTripsScreen({ navigation }: Props) {
       load();
     }, [load]),
   );
+
+  // Refresco en vivo: cualquier cambio de reserva/viaje/pago mientras esta pantalla
+  // está montada vuelve a cargar las listas sin esperar a que el usuario navegue.
+  useDomainEvents(DOMAIN_EVENTS, load, [load]);
 
   if (loading) {
     return (

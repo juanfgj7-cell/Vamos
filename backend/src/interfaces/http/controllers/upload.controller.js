@@ -1,4 +1,5 @@
-const uploadFileUC = require('../../../application/use-cases/upload/upload-file');
+const uploadFileUC     = require('../../../application/use-cases/upload/upload-file');
+const listMyUploadsUC  = require('../../../application/use-cases/upload/list-my-uploads');
 
 const wrap = (fn) => async (req, res, next) => {
   try { await fn(req, res, next); } catch (err) { next(err); }
@@ -34,4 +35,10 @@ const uploadDocument = wrap(async (req, res) => {
   res.status(201).json({ success: true, data: result });
 });
 
-module.exports = { uploadAvatar, uploadDocument };
+// GET /api/v1/uploads/me — estado actual de mis documentos (uno por tipo, el más reciente)
+const myUploads = wrap(async (req, res) => {
+  const result = await listMyUploadsUC.execute(req.user.id);
+  res.json({ success: true, data: result });
+});
+
+module.exports = { uploadAvatar, uploadDocument, myUploads };

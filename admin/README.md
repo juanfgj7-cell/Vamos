@@ -53,6 +53,14 @@ El panel queda en **http://localhost:3001** (puerto distinto al backend, que usa
 | `/viajes` | Todos los viajes de la plataforma (no solo los publicados/activos como en la búsqueda pública); cancelación forzada con motivo |
 | `/reservas` | Todas las reservas, solo lectura |
 
+## Testing
+
+```bash
+npm run lint
+npm test    # Jest + Testing Library (jsdom), vía next/jest
+npm run build
+```
+
 ## Notas
 
 - No se ha probado con múltiples administradores concurrentes ni con un volumen alto de datos (las tablas no tienen scroll virtual ni carga incremental más allá de la paginación del backend).

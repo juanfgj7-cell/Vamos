@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Configs de Jest: CommonJS por requisito de next/jest, fuera del alcance de lint de la app.
+    "jest.config.js",
+    "jest.setup.js",
   ]),
 ]);
 

@@ -9,6 +9,11 @@ const registerSchema = z
     phone:           z.string().min(9, 'Número de teléfono inválido').max(15),
     password:        z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
     confirmPassword: z.string().min(1, 'La confirmación de contraseña es requerida'),
+    // El registro llega como multipart/form-data (por el avatar opcional), así que los
+    // booleanos viajan como el string "true"/"false", no como boolean nativo.
+    acceptTerms: z
+      .preprocess((v) => v === true || v === 'true', z.boolean())
+      .refine((v) => v === true, { message: 'Debes aceptar los Términos de servicio y la Política de privacidad' }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Las contraseñas no coinciden',

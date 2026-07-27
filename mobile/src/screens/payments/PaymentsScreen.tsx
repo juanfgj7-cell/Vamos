@@ -2,7 +2,10 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { paymentsApi } from '../../api/payments.api';
+import { useDomainEvents } from '../../realtime/useDomainEvent';
 import { Payment } from '../../types';
+
+const PAYMENT_EVENTS = ['payment:confirmed', 'payment:rejected', 'trip:finalized'];
 
 const ESTADO_LABEL: Record<Payment['estado'], string> = {
   PENDIENTE: 'Pendiente',
@@ -33,6 +36,8 @@ export default function PaymentsScreen() {
       load();
     }, [load]),
   );
+
+  useDomainEvents(PAYMENT_EVENTS, load, [load]);
 
   const onConfirm = async (id: string) => {
     setBusyId(id);

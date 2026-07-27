@@ -6,6 +6,7 @@ const forgotPasswordUC = require('../../../application/use-cases/auth/forgot-pas
 const resetPasswordUC  = require('../../../application/use-cases/auth/reset-password');
 const logoutUC         = require('../../../application/use-cases/auth/logout');
 const getMeUC          = require('../../../application/use-cases/auth/get-me');
+const savePushTokenUC  = require('../../../application/use-cases/auth/save-push-token');
 
 const wrap = (fn) => async (req, res, next) => {
   try { await fn(req, res, next); } catch (err) { next(err); }
@@ -64,4 +65,9 @@ const me = wrap(async (req, res) => {
   res.json({ success: true, data: result });
 });
 
-module.exports = { register, login, refreshToken, verifyEmail, forgotPassword, resetPassword, logout, logoutAll, me };
+const savePushToken = wrap(async (req, res) => {
+  const result = await savePushTokenUC.execute(req.user.id, req.body.pushToken);
+  res.json({ success: true, data: result });
+});
+
+module.exports = { register, login, refreshToken, verifyEmail, forgotPassword, resetPassword, logout, logoutAll, me, savePushToken };

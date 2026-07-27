@@ -7,7 +7,7 @@ Este documento cubre lo que no encaja en el README de un solo servicio: el model
 16 modelos en `backend/prisma/schema.prisma`, agrupados por dominio:
 
 - **Identidad**: `User`, `RefreshToken`, `EmailVerification`, `PasswordReset`
-- **Verificación**: `Upload` (cédula, licencia, matrícula, seguro, avatar — con estado `PENDING/APPROVED/REJECTED`), `AuditLog`
+- **Verificación**: `Upload` (cédula, licencia, matrícula, seguro, avatar — con estado `PENDING/APPROVED/REJECTED`), `AuditLog`. El usuario sube sus documentos desde mobile (`POST /uploads/document/:type`, ver `DocumentsScreen`) y consulta su propio estado con `GET /uploads/me`; un admin los aprueba/rechaza desde `/verificaciones` — aprobar `DRIVER_LICENSE` activa `User.driverVerified` automáticamente.
 - **Vehículos**: `Vehicle` (uno activo por usuario; registrarlo activa `canDrive`)
 - **Viajes**: `Trip`, `TripConfig` (preferencias: mascotas, fumar, A/C...), `TripStop` (paradas ordenadas, permite reservar por tramo), `TripHistory` (bitácora de eventos del viaje)
 - **Reservas y dinero**: `Booking`, `Cancellation`, `Payment`
@@ -24,7 +24,11 @@ El conductor fija el precio por asiento al publicar el viaje. La plataforma cobr
 
 - Reservas por tramo (no todo el viaje): el precio se prorratea por segmentos entre paradas, o usa un precio explícito por parada si el conductor lo definió (`TripStop.precioDesdeOrigen`).
 - El pago se genera automáticamente en estado `PENDIENTE` cuando el conductor marca el viaje como `FINALIZADO` (una fila `Payment` por cada reserva `ACCEPTED` en ese momento).
-- Por defecto el método es efectivo: el conductor confirma manualmente que lo recibió (`POST /payments/:id/confirm`). Tarjeta/transferencia están modeladas (`PaymentMethod`) pero no hay integración con una pasarela real todavía.
+- Por defecto el método es efectivo: el conductor confirma manualmente que lo recibió (`POST /payments/:id/confirm`). Tarjeta/transferencia están modeladas (`PaymentMethod`) y tienen un punto de extensión real (`POST /payments/:id/charge`), pero sin una pasarela conectada todavía (ver abajo).
+
+### Pasarela de pago intercambiable (`PAYMENT_GATEWAY`)
+
+Mismo patrón que `MAP_PROVIDER`: `infrastructure/payments/IPaymentGateway.js` define la interfaz (`charge`, `refund`), `payment-gateway.factory.js` resuelve la instancia activa según `PAYMENT_GATEWAY` (singleton, con `set()`/`reset()` para tests), y `providers/manual.provider.js` es la única implementación por ahora: en vez de simular un cobro exitoso, `charge()` lanza un `AppError(501)` explicando que no hay proveedor real conectado. Esto mantiene el comportamiento actual (efectivo + confirmación manual) intacto mientras deja el punto de extensión listo — conectar PayPhone/Kushki/Stripe es agregar un provider nuevo y una variable de entorno, sin tocar `application/use-cases/payments/charge-payment.js` ni las rutas.
 
 ## Catálogo de eventos Socket.io
 
@@ -46,6 +50,19 @@ El cliente se conecta con `io(url, { auth: { token: accessToken } })` — mismo 
 | `trip:location` | cliente → servidor → pasajeros aceptados | El conductor transmite su posición mientras el viaje está `EN_CURSO`. No se persiste — solo retransmisión en vivo |
 
 Todos los eventos que requieren estado (`chat:send`, `trip:location`) devuelven un ack `{ success, data? , message? }` para que el cliente sepa si la acción se aplicó.
+
+### Notificaciones push (Expo Push API)
+
+`infrastructure/realtime/socket.service.js` es el único punto por el que pasan todos los eventos de dominio (`emitToUser`/`emitToUsers`), así que ahí mismo se enganchó el envío de push — ningún caso de uso individual sabe que existen las notificaciones push. Cuando se emite un evento:
+
+1. Se emite por Socket.io a la room `user:<id>` (si el socket está conectado).
+2. En paralelo, `infrastructure/notifications/push.service.js` busca si ese usuario tiene un `pushToken` guardado (`User.pushToken`, seteado vía `POST /auth/push-token`) y, si lo tiene, envía un push a la Expo Push API con un título/cuerpo específico del evento.
+
+Ambos canales son independientes — el push no depende de que el socket esté conectado, así que el usuario se entera aunque tenga la app cerrada. Si el envío del push falla (sin conexión, token inválido), el error se traga y se loguea; nunca rompe el flujo principal del caso de uso.
+
+### Mapa en vivo (mobile)
+
+El backend solo retransmite `trip:location`, sin persistir nada (ver tabla de eventos arriba). El cliente móvil dibuja esa posición sobre Leaflet + tiles de OpenStreetMap dentro de un `WebView` (`mobile/src/components/LeafletMap.tsx`) — se eligió esto en vez de `react-native-maps` porque no requiere un config plugin nativo ni un dev build de Expo, y reutiliza el mismo proveedor (OSM) que ya usa el backend por defecto. El conductor obtiene su posición con `expo-location` (`watchPositionAsync`) y la emite por el socket; los pasajeros la reciben ya filtrada por el servidor (solo quienes tienen reserva `ACCEPTED`).
 
 ## Flujo completo de un viaje
 
@@ -76,3 +93,5 @@ Califica al pasajero                       Califica al conductor
 - **OpenStreetMap por defecto en vez de Google Maps**: cero costo y cero configuración para desarrollo; Google Maps es un `MAP_PROVIDER` intercambiable vía variable de entorno para quien quiera geocodificación/rutas de mayor calidad en producción.
 - **`GET /trips/:id/passengers` agrupa por estado, incluyendo `completados`**: se agregó tarde (faltaba) porque sin ese grupo el conductor no tenía forma de ver a qué pasajeros calificar tras finalizar el viaje.
 - **`GET /auth/me` devuelve el perfil completo, no el payload del JWT**: la primera versión solo reenviaba `{id, role, status}` (lo que trae el token) — insuficiente para restaurar sesión en el móvil, que necesita nombre, email, `canDrive`, etc.
+- **Publicar un viaje exige `driverVerified`, no solo `vehicleRegistered`**: originalmente solo se exigía tener un vehículo registrado. Se agregó el chequeo de `driverVerified` (que se activa cuando un admin aprueba la licencia de conducir subida) porque sin él cualquier cuenta podía empezar a transportar pasajeros sin que nadie hubiera verificado su identidad — inaceptable para un modelo de confianza entre desconocidos en viajes largos.
+- **Consentimiento de términos con timestamp (`User.termsAcceptedAt`)**: el registro exige `acceptTerms: true` (validado en `auth.validator.js`); se guarda la fecha exacta de aceptación como evidencia de consentimiento, no solo un booleano. La app móvil bloquea el botón "Registrarme" hasta que el usuario marca el checkbox.

@@ -1,0 +1,10 @@
+node_modules
+uploads/avatars/*
+uploads/documents/*
+uploads/vehicles/*
+!uploads/**/.gitkeep
+.env
+.env.local
+npm-debug.log
+tests
+coverage

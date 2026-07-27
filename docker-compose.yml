@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vamos
+      POSTGRES_PASSWORD: vamos
+      POSTGRES_DB: vamos_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - vamos_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vamos -d vamos_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      DATABASE_URL: postgresql://vamos:vamos@postgres:5432/vamos_db
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_cambiar_en_produccion}
+      JWT_EXPIRES_IN: 15m
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev_refresh_secret_cambiar_en_produccion}
+      JWT_REFRESH_EXPIRES_IN: 7d
+      APP_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3001,http://localhost:8081
+      PLATFORM_COMMISSION: "0.10"
+      MAP_PROVIDER: openstreetmap
+      MAPS_COUNTRY: EC
+      PAYMENT_GATEWAY: manual
+      EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_SECURE: "false"
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASS: ${EMAIL_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@vamos.ec}
+    volumes:
+      - vamos_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  admin:
+    build: ./admin
+    ports:
+      - "3001:3001"
+    environment:
+      BACKEND_URL: http://backend:3000/api/v1
+      BACKEND_ORIGIN: http://localhost:3000
+    depends_on:
+      - backend
+
+volumes:
+  vamos_postgres_data:
+  vamos_uploads:

@@ -4,7 +4,13 @@ import { useFocusEffect } from '@react-navigation/native';
 import { tripsApi } from '../../api/trips.api';
 import { bookingsApi } from '../../api/bookings.api';
 import { useAuth } from '../../context/AuthContext';
+import { useDomainEvents } from '../../realtime/useDomainEvent';
 import { PassengerGroups, Trip } from '../../types';
+
+const TRIP_DETAIL_EVENTS = [
+  'booking:created', 'booking:accepted', 'booking:rejected', 'booking:cancelled',
+  'trip:started', 'trip:finalized', 'trip:cancelled',
+];
 
 // Se usa tanto desde el stack de búsqueda (SearchStack) como desde el de mis viajes (MyTripsStack);
 // ambos declaran las mismas rutas 'TripDetail', 'Rating' y 'Chat' con la misma forma de parámetros.
@@ -12,7 +18,10 @@ type Props = {
   route: { params: { tripId: string } };
   navigation: {
     goBack: () => void;
-    navigate: (screen: 'Rating' | 'Chat', params: { bookingId: string; counterpartName: string }) => void;
+    navigate: {
+      (screen: 'Rating' | 'Chat', params: { bookingId: string; counterpartName: string }): void;
+      (screen: 'TripMap', params: { tripId: string }): void;
+    };
   };
 };
 
@@ -47,6 +56,16 @@ export default function TripDetailScreen({ route, navigation }: Props) {
     useCallback(() => {
       load();
     }, [load]),
+  );
+
+  // Refresco en vivo scoped a este viaje: si alguien reserva/acepta/cancela mientras
+  // esta pantalla está abierta, se refleja sin que el usuario tenga que salir y volver.
+  useDomainEvents(
+    TRIP_DETAIL_EVENTS,
+    (payload: { tripId?: string }) => {
+      if (payload?.tripId === tripId) load();
+    },
+    [tripId, load],
   );
 
   const onBook = async () => {
@@ -114,6 +133,12 @@ export default function TripDetailScreen({ route, navigation }: Props) {
       <Text style={styles.detail}>Vehículo: {trip.vehicle.marca} {trip.vehicle.modelo} ({trip.vehicle.tipo})</Text>
       <Text style={styles.detail}>Estado: {trip.estado}</Text>
       <Text style={styles.price}>${trip.precioPorAsiento.toFixed(2)} / asiento · {trip.asientosDisponibles} disponibles</Text>
+
+      {trip.estado === 'EN_CURSO' && (
+        <TouchableOpacity style={styles.mapButton} onPress={() => navigation.navigate('TripMap', { tripId })}>
+          <Text style={styles.buttonText}>📍 Ver mapa en vivo</Text>
+        </TouchableOpacity>
+      )}
 
       {!isDriver && trip.estado === 'PUBLICADO' && trip.asientosDisponibles > 0 && (
         <View style={styles.bookBox}>
@@ -230,6 +255,7 @@ const styles = StyleSheet.create({
   price: { fontSize: 16, fontWeight: '600', color: '#2563eb', marginTop: 10 },
   label: { fontSize: 13, fontWeight: '600', color: '#374151', marginBottom: 6 },
   input: { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 10, marginBottom: 10, fontSize: 16, width: 80 },
+  mapButton: { backgroundColor: '#111827', borderRadius: 8, padding: 12, alignItems: 'center', marginTop: 12 },
   bookBox: { marginTop: 20, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#e5e7eb' },
   button: { backgroundColor: '#2563eb', borderRadius: 8, padding: 14, alignItems: 'center' },
   buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },

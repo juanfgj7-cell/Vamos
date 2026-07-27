@@ -106,4 +106,43 @@ router.post('/:id/confirm', authenticate, ctrl.confirm);
  */
 router.post('/:id/reject', authenticate, ctrl.reject);
 
+/**
+ * @swagger
+ * /payments/{id}/charge:
+ *   post:
+ *     tags: [Payments]
+ *     summary: Cobrar con tarjeta/transferencia vía la pasarela configurada (solo pasajero)
+ *     description: >
+ *       Con PAYMENT_GATEWAY=manual (valor por defecto) esto responde 501 — no hay pasarela
+ *       real conectada todavía. Ver infrastructure/payments para agregar un proveedor real.
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [metodo]
+ *             properties:
+ *               metodo:
+ *                 type: string
+ *                 enum: [TARJETA, TRANSFERENCIA]
+ *     responses:
+ *       200:
+ *         description: Pago cobrado
+ *       400:
+ *         description: Método inválido o el pago no está en estado PENDIENTE
+ *       403:
+ *         description: Solo el pasajero de la reserva puede pagar este pago
+ *       501:
+ *         description: No hay pasarela de pago real configurada
+ */
+router.post('/:id/charge', authenticate, ctrl.charge);
+
 module.exports = router;

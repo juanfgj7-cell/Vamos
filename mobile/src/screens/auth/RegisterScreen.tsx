@@ -17,6 +17,7 @@ export default function RegisterScreen({ navigation }: Props) {
     password: '',
     confirmPassword: '',
   });
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,7 +28,7 @@ export default function RegisterScreen({ navigation }: Props) {
     setError(null);
     setSubmitting(true);
     try {
-      await register(form);
+      await register({ ...form, acceptTerms });
     } catch (err: any) {
       setError(err?.response?.data?.message ?? 'No se pudo completar el registro');
     } finally {
@@ -47,9 +48,25 @@ export default function RegisterScreen({ navigation }: Props) {
       <TextInput style={styles.input} placeholder="Contraseña" secureTextEntry value={form.password} onChangeText={setField('password')} />
       <TextInput style={styles.input} placeholder="Confirmar contraseña" secureTextEntry value={form.confirmPassword} onChangeText={setField('confirmPassword')} />
 
+      <TouchableOpacity style={styles.checkboxRow} onPress={() => setAcceptTerms((v) => !v)}>
+        <View style={[styles.checkbox, acceptTerms && styles.checkboxChecked]}>
+          {acceptTerms && <Text style={styles.checkboxMark}>✓</Text>}
+        </View>
+        <Text style={styles.checkboxLabel}>
+          Acepto los{' '}
+          <Text style={styles.checkboxLink} onPress={() => navigation.navigate('Terms')}>
+            Términos de servicio
+          </Text>{' '}
+          y la{' '}
+          <Text style={styles.checkboxLink} onPress={() => navigation.navigate('Privacy')}>
+            Política de privacidad
+          </Text>
+        </Text>
+      </TouchableOpacity>
+
       {error && <Text style={styles.error}>{error}</Text>}
 
-      <TouchableOpacity style={styles.button} onPress={onSubmit} disabled={submitting}>
+      <TouchableOpacity style={styles.button} onPress={onSubmit} disabled={submitting || !acceptTerms}>
         {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Registrarme</Text>}
       </TouchableOpacity>
 
@@ -81,4 +98,19 @@ const styles = StyleSheet.create({
   buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
   error: { color: '#dc2626', marginBottom: 8 },
   link: { color: '#2563eb', textAlign: 'center', marginTop: 20, marginBottom: 20 },
+  checkboxRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 16, gap: 10 },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#9ca3af',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  checkboxChecked: { backgroundColor: '#2563eb', borderColor: '#2563eb' },
+  checkboxMark: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  checkboxLabel: { flex: 1, fontSize: 13, color: '#374151', lineHeight: 19 },
+  checkboxLink: { color: '#2563eb', fontWeight: '600' },
 });

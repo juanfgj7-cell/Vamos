@@ -42,6 +42,13 @@ const execute = async ({
   const driver = await userRepo.findById(driverId);
   if (!driver)              throw new AppError('Conductor no encontrado', 404);
   if (!driver.vehicleRegistered) throw new AppError('Debes registrar un vehículo antes de publicar viajes', 403);
+  if (!driver.driverVerified) {
+    throw new AppError(
+      'Debes completar la verificación de documentos (cédula, licencia de conducir) antes de publicar viajes. ' +
+      'Sube tus documentos desde Perfil > Verificar documentos y espera la aprobación de un administrador.',
+      403,
+    );
+  }
 
   if (paradas.length < 2) throw new AppError('El viaje debe tener al menos un origen y un destino', 400);
 

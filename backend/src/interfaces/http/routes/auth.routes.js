@@ -210,4 +210,30 @@ router.post('/logout-all', authenticate, ctrl.logoutAll);
  */
 router.get('/me', authenticate, ctrl.me);
 
+/**
+ * @swagger
+ * /auth/push-token:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Registrar (o eliminar) el Expo push token del dispositivo actual
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               pushToken:
+ *                 type: string
+ *                 description: Token de Expo Notifications. Enviar null/vacío para desregistrar.
+ *     responses:
+ *       200:
+ *         description: Token guardado
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ */
+router.post('/push-token', authenticate, ctrl.savePushToken);
+
 module.exports = router;

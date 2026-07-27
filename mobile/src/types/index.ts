@@ -70,6 +70,10 @@ export interface Trip {
   ciudadDestino: string;
   puntoSalida: string;
   puntoLlegada: string;
+  latOrigen: number | null;
+  lngOrigen: number | null;
+  latDestino: number | null;
+  lngDestino: number | null;
   fechaSalida: string;
   horaEstimadaLlegada: string | null;
   asientosTotal: number;

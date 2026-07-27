@@ -55,12 +55,28 @@ Asegúrate de que el firewall de Windows permita la conexión entrante cuando lo
 
 ```
 src/
-  api/          Cliente axios (con interceptor de refresh token) + un módulo por recurso (auth, trips, bookings, vehicles, payments, ratings, messages)
-  context/       AuthContext — sesión, login/registro/logout, conecta/desconecta el socket
-  navigation/    Stacks por pestaña (Buscar, Mis viajes, Pagos, Perfil) + pantallas compartidas entre stacks (TripDetail, Rating, Chat, CancelBooking)
-  realtime/      Cliente de Socket.io, autenticado con el mismo JWT que la API REST
-  screens/       Pantallas agrupadas por dominio
+  api/          Cliente axios (con interceptor de refresh token) + un módulo por recurso (auth, trips, bookings, vehicles, payments, ratings, messages, uploads)
+  components/    LeafletMap — mapa OpenStreetMap vía WebView, reutilizado en tracking en vivo
+  context/       AuthContext — sesión, login/registro/logout, conecta/desconecta el socket, registra el push token
+  legal/         Contenido de Términos y Política de privacidad (content.ts — único punto de edición)
+  navigation/    Stacks por pestaña (Buscar, Mis viajes, Pagos, Perfil) + pantallas compartidas entre stacks (TripDetail, TripMap, Rating, Chat, CancelBooking)
+  realtime/      Cliente de Socket.io, hooks useDomainEvent(s) para suscribirse a eventos de dominio, y push.ts (registro de notificaciones)
+  screens/       Pantallas agrupadas por dominio (incluye documents/DocumentsScreen para verificación de conductor)
   types/         Tipos TypeScript que reflejan exactamente la forma de las respuestas del backend
+```
+
+## Funcionalidad en tiempo real
+
+- **Notificaciones in-app y push**: `AuthContext` se suscribe a todos los eventos de dominio (`booking:*`, `trip:*`, `payment:*`) mientras hay sesión activa y muestra un `Alert` cuando llegan con la app abierta. Además, al iniciar sesión se registra un Expo push token (`realtime/push.ts`) para recibir notificaciones aunque la app esté cerrada — pide permiso de notificaciones la primera vez.
+- **Mapa en vivo**: en un viaje `EN_CURSO`, "Ver mapa en vivo" abre `TripMapScreen`. El conductor transmite su GPS (`expo-location`) por Socket.io; los pasajeros con reserva aceptada ven su posición actualizarse en el mapa (Leaflet + OpenStreetMap dentro de un WebView, sin necesitar un dev build nativo).
+- **Verificación de documentos**: desde Perfil → "Verificar documentos" (`DocumentsScreen`) se sube foto de cédula, licencia, matrícula y SOAT con la cámara o la galería (`expo-image-picker`); un admin los revisa desde el panel y aprobar la licencia activa `driverVerified` — **requisito obligatorio** para poder publicar viajes (el backend lo rechaza si no está verificado).
+- **Términos y Política de privacidad**: pantallas nativas (`screens/legal/`, contenido en `src/legal/content.ts`) enlazadas desde Registro (checkbox obligatorio que bloquea el botón "Registrarme" hasta aceptarlos) y desde Perfil (para revisarlos en cualquier momento). El contenido tiene datos de la entidad como placeholder (`LEGAL_INFO` en `content.ts`) — **actualízalos cuando VAMOS se constituya formalmente, y haz que un abogado revise el texto antes de publicar en las tiendas**.
+
+## Testing
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm test             # Jest + @testing-library/react-native (jest-expo preset)
 ```
 
 ## Notas
@@ -68,3 +84,4 @@ src/
 - Los tokens se guardan en `expo-secure-store` (almacenamiento cifrado del dispositivo), no en texto plano.
 - El socket se conecta automáticamente al iniciar sesión/restaurar sesión, y se desconecta al cerrar sesión.
 - No se ha probado en iOS ni en web — el proyecto se desarrolló y verificó exclusivamente en Android vía Expo Go.
+- Las notificaciones push remotas de Android **no funcionan dentro de Expo Go** desde el SDK 53 (limitación de Expo, no de este proyecto) — para probarlas hace falta un [development build](https://docs.expo.dev/develop/development-builds/introduction/). En Expo Go verás una advertencia en consola y el registro de token simplemente no hará nada; el resto de la app funciona normal.

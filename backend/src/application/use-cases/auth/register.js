@@ -9,7 +9,7 @@ const AppError    = require('../../../shared/errors/app-error');
 const REFRESH_TTL = 7 * 24 * 60 * 60 * 1000;
 const VERIFY_TTL  = 24 * 60 * 60 * 1000;
 
-const execute = async ({ firstName, lastName, identificacion, email: userEmail, phone, password, avatar }, meta = {}) => {
+const execute = async ({ firstName, lastName, identificacion, email: userEmail, phone, password, avatar, acceptTerms }, meta = {}) => {
   const [byEmail, byPhone, byId] = await Promise.all([
     userRepo.findByEmail(userEmail),
     userRepo.findByPhone(phone),
@@ -30,6 +30,9 @@ const execute = async ({ firstName, lastName, identificacion, email: userEmail, 
     password: hashedPassword,
     avatar:   avatar ?? null,
     status:   'PENDING_EMAIL',
+    // El validador ya garantiza acceptTerms === true antes de llegar aquí; se registra
+    // el momento exacto de la aceptación como evidencia de consentimiento.
+    termsAcceptedAt: acceptTerms ? new Date() : null,
   });
 
   // Correo de verificación — fallo silencioso para no bloquear el registro

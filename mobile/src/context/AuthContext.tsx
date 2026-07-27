@@ -1,8 +1,11 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { Alert } from 'react-native';
 import { authApi, RegisterPayload } from '../api/auth.api';
 import { setOnAuthFailure } from '../api/client';
 import { tokenStorage } from '../api/tokenStorage';
 import { connectSocket, disconnectSocket } from '../realtime/socket';
+import { registerForPushNotifications, unregisterPushNotifications } from '../realtime/push';
+import { DOMAIN_EVENTS, EVENT_MESSAGES } from '../realtime/notificationMessages';
 import { User } from '../types';
 
 interface AuthContextValue {
@@ -31,6 +34,34 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     });
   }, []);
 
+  // Notificaciones in-app: mientras haya un usuario logueado, escucha los eventos de dominio
+  // (reservas, viajes, pagos) y muestra un Alert. Complementa la notificación push, que cubre
+  // el caso de la app cerrada/en background.
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const handlers: Array<[string, (payload: any) => void]> = [];
+
+    connectSocket().then((socket) => {
+      if (!active || !socket) return;
+      for (const event of DOMAIN_EVENTS) {
+        const handler = (payload: any) => {
+          const { title, body } = EVENT_MESSAGES[event](payload);
+          Alert.alert(title, body);
+        };
+        socket.on(event, handler);
+        handlers.push([event, handler]);
+      }
+    });
+
+    return () => {
+      active = false;
+      connectSocket().then((socket) => {
+        handlers.forEach(([event, handler]) => socket?.off(event, handler));
+      });
+    };
+  }, [user?.id]);
+
   useEffect(() => {
     const restoreSession = async () => {
       const accessToken = await tokenStorage.getAccessToken();
@@ -42,6 +73,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const me = await authApi.me();
         setUser(me);
         await connectSocket();
+        await registerForPushNotifications();
       } catch {
         await clearSession();
       } finally {
@@ -56,6 +88,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     await tokenStorage.save(result.accessToken, result.refreshToken);
     setUser(result.user);
     await connectSocket();
+    await registerForPushNotifications();
   };
 
   const register = async (payload: RegisterPayload) => {
@@ -63,11 +96,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     await tokenStorage.save(result.accessToken, result.refreshToken);
     setUser(result.user);
     await connectSocket();
+    await registerForPushNotifications();
   };
 
   const logout = async () => {
     const refreshToken = await tokenStorage.getRefreshToken();
     try {
+      await unregisterPushNotifications();
       if (refreshToken) await authApi.logout(refreshToken);
     } finally {
       await clearSession();
