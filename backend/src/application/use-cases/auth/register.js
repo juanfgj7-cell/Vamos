@@ -35,11 +35,13 @@ const execute = async ({ firstName, lastName, identificacion, email: userEmail, 
     termsAcceptedAt: acceptTerms ? new Date() : null,
   });
 
-  // Correo de verificación — fallo silencioso para no bloquear el registro
+  // Correo de verificación — no se espera el envío (puede tardar minutos si el SMTP
+  // está mal configurado o inaccesible); se dispara en segundo plano y su fallo se
+  // ignora en silencio para no bloquear la respuesta del registro.
   try {
     const verifyToken = crypto.randomBytes(32).toString('hex');
     await userRepo.createEmailVerification(user.id, verifyToken, new Date(Date.now() + VERIFY_TTL));
-    await emailSvc.sendVerificationEmail(userEmail, verifyToken);
+    emailSvc.sendVerificationEmail(userEmail, verifyToken).catch(() => {});
   } catch { /* ignorar */ }
 
   const payload      = jwt.buildPayload(user);

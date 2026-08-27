@@ -13,8 +13,9 @@ const execute = async (userEmail) => {
   const token = crypto.randomBytes(32).toString('hex');
   await userRepo.createPasswordReset(user.id, token, new Date(Date.now() + RESET_TTL));
 
-  try { await emailSvc.sendPasswordResetEmail(userEmail, token); }
-  catch { /* fallo silencioso */ }
+  // No se espera el envío — puede tardar minutos si el SMTP está mal configurado
+  // o inaccesible; se dispara en segundo plano y su fallo se ignora en silencio.
+  emailSvc.sendPasswordResetEmail(userEmail, token).catch(() => {});
 
   return RESPONSE;
 };

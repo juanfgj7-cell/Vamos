@@ -48,7 +48,7 @@ const validate = (schema) => (req, res, next) => {
   // Combina body + campos coercionados de multer (llegan como strings en multipart)
   const result = schema.safeParse(req.body);
   if (!result.success) {
-    const message = result.error.errors.map((e) => e.message).join(', ');
+    const message = result.error.issues.map((e) => e.message).join(', ');
     return res.status(400).json({ success: false, message });
   }
   req.body = result.data;
